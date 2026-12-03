@@ -21,3 +21,6 @@ mlartifacts/
 .vscode/
 .idea/
 .DS_Store
+
+# Claude Code (session cache, local settings)
+.claude/
