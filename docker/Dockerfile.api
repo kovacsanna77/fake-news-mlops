@@ -12,10 +12,13 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install -r requirements.txt
 
-# 2. Install the package.
+# 2. Install the package in editable mode. This keeps the ``fake_news`` import
+#    resolving to ``/app/src/fake_news/`` so that ``config.PROJECT_ROOT`` (which
+#    uses ``parents[2]`` relative to ``config.py``) correctly points to ``/app``
+#    — matching the bind-mounted ``/app/data/...`` paths.
 COPY pyproject.toml ./
 COPY src/ ./src/
-RUN pip install .
+RUN pip install -e .
 
 EXPOSE 8000
 
