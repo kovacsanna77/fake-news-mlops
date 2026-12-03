@@ -30,3 +30,8 @@ def test_mlflow_defaults_are_strings() -> None:
     assert isinstance(config.MLFLOW_TRACKING_URI, str)
     assert config.MLFLOW_EXPERIMENT_NAME == "fake-news"
     assert config.MLFLOW_MODEL_NAME == "fake-news-classifier"
+    assert config.MLFLOW_INFERENCE_EXPERIMENT_NAME == "fake-news-inference"
+
+
+def test_request_log_path_under_data_logs() -> None:
+    assert config.REQUEST_LOG_PATH == config.DATA_DIR / "logs" / "requests.jsonl"

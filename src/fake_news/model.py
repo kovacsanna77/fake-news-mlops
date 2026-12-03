@@ -7,10 +7,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-import matplotlib.pyplot as plt
 import mlflow
 import numpy as np
 import pandas as pd
+from matplotlib.figure import Figure
 from mlflow.sklearn import log_model as log_sklearn_model
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -111,7 +111,10 @@ def _log_confusion_matrix_artifacts(
         "confusion_matrix.json",
     )
 
-    fig, ax = plt.subplots(figsize=(4, 4))
+    # Use Figure() directly (not pyplot) so this is thread-safe for the FastAPI
+    # worker thread and headless in Docker / CI.
+    fig = Figure(figsize=(4, 4))
+    ax = fig.subplots()
     ax.imshow(cm, cmap="Blues")
     ax.set_xticks([0, 1])
     ax.set_yticks([0, 1])
@@ -124,7 +127,6 @@ def _log_confusion_matrix_artifacts(
             ax.text(j, i, str(int(cm[i, j])), ha="center", va="center")
     fig.tight_layout()
     mlflow.log_figure(fig, "confusion_matrix.png")
-    plt.close(fig)
 
 
 def _log_dataset_description(

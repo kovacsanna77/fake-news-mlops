@@ -25,3 +25,11 @@ VALID_LABELS: frozenset[int] = frozenset({FAKE_LABEL, REAL_LABEL})
 MLFLOW_TRACKING_URI: str = os.environ.get("MLFLOW_TRACKING_URI", "")
 MLFLOW_EXPERIMENT_NAME: str = os.environ.get("MLFLOW_EXPERIMENT_NAME", "fake-news")
 MLFLOW_MODEL_NAME: str = os.environ.get("MLFLOW_MODEL_NAME", "fake-news-classifier")
+MLFLOW_INFERENCE_EXPERIMENT_NAME: str = os.environ.get(
+    "MLFLOW_INFERENCE_EXPERIMENT_NAME", "fake-news-inference"
+)
+
+# Per-request inference log written by the API (JSONL, one entry per line).
+REQUEST_LOG_PATH: Path = Path(
+    os.environ.get("REQUEST_LOG_PATH", str(DATA_DIR / "logs" / "requests.jsonl"))
+)
