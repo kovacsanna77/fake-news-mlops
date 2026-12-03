@@ -1,5 +1,10 @@
 # MLflow tracking server image (Postgres backend + local artifact store).
-FROM python:3.14-slim
+#
+# Pinned to Python 3.12-slim: this image is a standalone service that does not
+# import our project code, and ``psycopg2-binary==2.9.10`` ships pre-built
+# wheels for Python 3.12 but not yet for 3.14 (3.14 would force a source build
+# which needs ``libpq-dev`` + a toolchain).
+FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
