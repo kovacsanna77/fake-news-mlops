@@ -1,0 +1,9 @@
+stages:
+  preprocess:
+    cmd: python -m fake_news.data
+    deps:
+      - src/fake_news/config.py
+      - src/fake_news/data.py
+      - data/raw/WELFake_Dataset.csv
+    outs:
+      - data/processed/welfake_clean.csv

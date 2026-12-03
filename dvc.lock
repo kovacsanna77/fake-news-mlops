@@ -1,0 +1,22 @@
+schema: '2.0'
+stages:
+  preprocess:
+    cmd: python -m fake_news.data
+    deps:
+    - path: data/raw/WELFake_Dataset.csv
+      hash: md5
+      md5: 73c9675a4b3d09f86a6933d0b8d7d908
+      size: 245086152
+    - path: src/fake_news/config.py
+      hash: md5
+      md5: 0f172a3d08c7226119f4b19731b68a80
+      size: 999
+    - path: src/fake_news/data.py
+      hash: md5
+      md5: 2ea405a72e322c289af31baadd2b1a36
+      size: 2706
+    outs:
+    - path: data/processed/welfake_clean.csv
+      hash: md5
+      md5: c314fc3c71212f10b28f95350f73f6c7
+      size: 216471737
