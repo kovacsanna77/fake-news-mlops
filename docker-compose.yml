@@ -27,10 +27,11 @@ services:
       - --artifacts-destination=/mlflow/artifacts
       - --host=0.0.0.0
       - --port=5000
-      # MLflow 3.x blocks unknown Host headers to prevent DNS rebinding.
-      # Add the docker compose service name (with and without the port) so the
-      # api can reach http://mlflow:5000 through the compose network.
-      - --allowed-hosts=mlflow,mlflow:5000,localhost,127.0.0.1
+      # Allow every Host header. MLflow 3.x's DNS-rebinding protection is a
+      # production security feature; in this local dev compose we need to accept
+      # both the ``mlflow`` service name (api -> http://mlflow:5000) and
+      # ``localhost:5001`` (browser -> MLflow UI through the host port remap).
+      - "--allowed-hosts=*"
     volumes:
       - mlflow-artifacts:/mlflow/artifacts
     ports:
