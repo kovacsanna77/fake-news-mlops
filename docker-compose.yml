@@ -62,6 +62,20 @@ services:
     ports:
       - "8000:8000"
 
+  streamlit:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.streamlit
+    depends_on:
+      - api
+    environment:
+      FAKE_NEWS_API_URL: http://api:8000
+    volumes:
+      - ./data/processed:/app/data/processed:ro
+      - ./data/logs:/app/data/logs:ro
+    ports:
+      - "8501:8501"
+
 volumes:
   postgres-data:
   mlflow-artifacts:
