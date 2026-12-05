@@ -199,3 +199,45 @@ def test_train_endpoint_does_not_promote_identical_model(
     assert second["promoted"] is False
     assert second["new_version"] == "2"
     assert second["metrics"]["f1"] == first["metrics"]["f1"]
+
+
+# ---------------------------------------------------------------- lifespan
+
+def test_lifespan_bootstrap_trains_when_no_champion(api_env: Path) -> None:
+    """Startup trains + promotes a model when the registry is empty."""
+    _write_synthetic_training_csv(config.PROCESSED_DATA_PATH)
+
+    with TestClient(api.app):
+        pass  # entering/exiting runs the lifespan
+
+    mlflow_client = mlflow.MlflowClient(tracking_uri=config.MLFLOW_TRACKING_URI)
+    champion = mlflow_client.get_model_version_by_alias(
+        name=config.MLFLOW_MODEL_NAME, alias="champion"
+    )
+    assert str(champion.version) == "1"
+
+
+def test_lifespan_skips_training_when_champion_already_exists(api_env: Path) -> None:
+    """Startup leaves the registry untouched when there is already a champion."""
+    _register_champion(config.MLFLOW_TRACKING_URI, config.MLFLOW_MODEL_NAME)
+
+    with TestClient(api.app):
+        pass
+
+    mlflow_client = mlflow.MlflowClient(tracking_uri=config.MLFLOW_TRACKING_URI)
+    versions = mlflow_client.search_model_versions(
+        f"name='{config.MLFLOW_MODEL_NAME}'"
+    )
+    # Only the single champion we pre-registered exists.
+    assert len(versions) == 1
+
+
+def test_lifespan_skips_training_when_csv_missing(
+    api_env: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Startup logs and returns if the processed CSV is missing."""
+    # No CSV is written to config.PROCESSED_DATA_PATH, and no champion exists.
+    with caplog.at_level("ERROR", logger="fake_news.api"):
+        with TestClient(api.app):
+            pass
+    assert any("Bootstrap training skipped" in rec.message for rec in caplog.records)

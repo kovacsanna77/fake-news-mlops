@@ -17,6 +17,9 @@ htmlcov/
 mlruns/
 mlartifacts/
 
+# API request-log (docker compose bind-mount, nem gitbe)
+data/logs/
+
 # IDE / OS
 .vscode/
 .idea/

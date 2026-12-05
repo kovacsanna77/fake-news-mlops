@@ -14,6 +14,8 @@ log and additionally creates a one-off MLflow run in the ``inference`` experimen
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from threading import Lock
 from typing import Any
 
@@ -30,10 +32,54 @@ from fake_news.registry import CHAMPION_ALIAS, register_and_maybe_promote
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Fake news classifier", version="0.1.0")
-
 _model_lock = Lock()
 _model_cache: Any = None
+
+
+def _bootstrap_train_if_no_champion() -> None:
+    """Make sure at least one champion model exists.
+
+    Called from the FastAPI ``lifespan`` so the service is usable right after
+    ``docker compose up``. If a champion already exists we return early; if
+    the processed CSV is missing we log and skip so startup never fails hard.
+    """
+    try:
+        _get_champion_model()
+        logger.info("Champion already present; skipping bootstrap training.")
+        return
+    except Exception:
+        logger.warning("No champion found; attempting bootstrap training.")
+
+    try:
+        df = pd.read_csv(config.PROCESSED_DATA_PATH)
+    except Exception as exc:
+        logger.error(
+            "Bootstrap training skipped: cannot read %s (%s)",
+            config.PROCESSED_DATA_PATH, exc,
+        )
+        return
+
+    result = train(
+        df,
+        tracking_uri=config.MLFLOW_TRACKING_URI,
+        experiment_name=config.MLFLOW_EXPERIMENT_NAME,
+    )
+    register_and_maybe_promote(
+        result,
+        tracking_uri=config.MLFLOW_TRACKING_URI,
+        model_name=config.MLFLOW_MODEL_NAME,
+    )
+    logger.info("Bootstrap training complete; champion promoted.")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    """Startup hook: bootstrap-train a model if the registry is empty."""
+    _bootstrap_train_if_no_champion()
+    yield
+
+
+app = FastAPI(title="Fake news classifier", version="0.1.0", lifespan=lifespan)
 
 
 def _get_champion_model() -> Any:

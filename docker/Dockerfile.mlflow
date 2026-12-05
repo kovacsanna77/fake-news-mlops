@@ -1,0 +1,25 @@
+# MLflow tracking server image (Postgres backend + local artifact store).
+#
+# Pinned to Python 3.12-slim: this image is a standalone service that does not
+# import our project code, and ``psycopg2-binary==2.9.10`` ships pre-built
+# wheels for Python 3.12 but not yet for 3.14 (3.14 would force a source build
+# which needs ``libpq-dev`` + a toolchain).
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /mlflow
+
+# Pin the MLflow version to the same one used locally and in the API image.
+# ``psycopg2-binary`` is only needed in this image for the Postgres backend.
+RUN pip install \
+    mlflow==3.18.0 \
+    psycopg2-binary==2.9.10
+
+EXPOSE 5000
+
+# Backend-store-uri and artifacts-destination are supplied by docker-compose.
+CMD ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000"]

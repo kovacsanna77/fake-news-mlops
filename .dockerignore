@@ -1,0 +1,47 @@
+# VCS / repo state
+.git/
+.github/
+
+# Python local env + caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Test + coverage artefacts
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Data (lives in DVC remote, not in image)
+data/
+mlruns/
+mlartifacts/
+
+# DVC metadata
+.dvc/
+dvc.yaml
+dvc.lock
+
+# Dev-only files not needed in the runtime image
+tests/
+docs/
+docker/
+README.md
+AGENTS.md
+CLAUDE.md
+.claude/
+.flake8
+.pre-commit-config.yaml
+.gitignore
+.dockerignore
+requirements-dev.txt
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store

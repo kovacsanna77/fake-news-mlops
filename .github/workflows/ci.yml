@@ -24,3 +24,23 @@ jobs:
         run: pre-commit run --all-files --show-diff-on-failure
       - name: Tests + coverage (min 95%)
         run: pytest
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build api image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.api
+          push: false
+          tags: fakenews-api:ci
+      - name: Build mlflow image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.mlflow
+          push: false
+          tags: fakenews-mlflow:ci
