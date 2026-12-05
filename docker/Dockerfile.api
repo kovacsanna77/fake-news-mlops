@@ -1,5 +1,10 @@
 # FastAPI service image for the fake-news classifier.
-FROM python:3.14-slim
+#
+# Pinned to Python 3.12-slim: our ``requirements.txt`` pins ``pandas==2.2.3``
+# (for evidently compat) and that pandas release has no prebuilt wheels for
+# Python 3.14 on linux/arm64. Switching to 3.12 lets every pinned dependency
+# install from a wheel, with no C toolchain in the image.
+FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
