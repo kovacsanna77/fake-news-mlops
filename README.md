@@ -176,3 +176,103 @@ pip install -r requirements-dev.txt
 pip install -e .
 pre-commit install --hook-type pre-commit --hook-type pre-push
 ```
+
+### Minőségi ellenőrzések
+
+Minden commit előtt (és a CI-ban is) lefut:
+
+```bash
+pytest                         # 58 teszt, 100% coverage (src + tests), min 95% a küszöb
+flake8 src tests               # PEP8, max-line-length=120
+pyright                        # strict mód, csak src/
+pre-commit run --all-files     # a fenti három + trailing whitespace / EOF / YAML
+```
+
+A CI (`.github/workflows/ci.yml`) két jobot futtat minden PR-on:
+
+- **quality** — pre-commit + pytest
+- **docker-build** — mindkét Dockerfile (`api`, `mlflow`) + a `streamlit`
+  build-je (BuildKit-tel, cache-elve, push nélkül)
+
+### Git workflow
+
+Minden feature külön branchen, Conventional Commits üzenetekkel, a `main`
+branch védett (csak PR-on keresztül mergelhető). A teljes `git log`
+tükrözi a lépéseket:
+
+```
+feature/project-setup     -> csomagváz, lint, pre-commit, CI
+feature/data-versioning   -> DVC init, nyers adat, helyi remote
+feature/data-preprocessing-> config + data.py + DVC stage
+feature/model-training    -> sklearn Pipeline + MLflow tracking
+feature/model-registry    -> champion/challenger logika
+feature/rest-api          -> FastAPI + inference log
+feature/docker            -> Dockerfile-ok, compose, CI docker build
+feature/monitoring        -> Evidently drift + Streamlit UI
+feature/docs              -> README, screenshotok
+```
+
+## Eltérések és indoklásuk
+
+A projekt néhány ponton eltér a tervezett setup-tól — mindegyik szándékos,
+az ok minden esetben dokumentált vagy a kódban (comment), vagy itt:
+
+- **TF-IDF + LogReg modell (nem Transformer).** CPU-n Docker-ben 1-2 perc
+  alatt tanul, így a `/train` endpointtal a champion/challenger csere
+  interaktívan demózható. A feladat kiírása szerint a modell jósága
+  másodlagos.
+- **MLflow Recipes nincs használva.** A 3.x már nem szállítja a Recipes
+  modult; ebben a projektben a "pipeline" = a saját `train()` függvény
+  (`src/fake_news/model.py`) + a sklearn `Pipeline`. A tracking és a
+  registry a Recipes nélkül is minden követelményt teljesít.
+- **DVC remote: helyi, nem DagsHub.** Eredetileg DagsHub-remote volt
+  tervben, de a belépés után 500-as hibát adott. Átváltottam `localstore`
+  helyi remote-ra (`~/dvc-storage/fake-news-mlops`). Ha a DagsHub javul,
+  egy `feature/dagshub-remote` branchen át lehet állni.
+- **`pandas==2.2.3` (nem a legfrissebb 3.x).** Az Evidently 0.7.23 még
+  `pandas 2.x`-re van tervezve (a 3.x-ben megszűnt
+  `infer_dtype_from_object` importot használ). A 2.2.3 mindent kielégít,
+  amit a projekt használ.
+- **Docker image-ek `python:3.12-slim`** (nem 3.14). A `psycopg2-binary`
+  és a `pandas==2.2.3` publikált wheel-jei 3.12-re elérhetőek, 3.14-re
+  még nem minden Linux/arm64 kombinációra. 3.12-vel minden dep wheel-ből
+  települ, nem kell C toolchain az image-ekbe.
+- **MLflow UI port 5001:5000-es remap.** macOS-en a 5000-es portot az
+  AirPlay Receiver szolgáltatás foglalja. A konténeren belül a port
+  5000 marad (így az api továbbra is `http://mlflow:5000`-et hív), csak
+  a host-side publikáció megy 5001-re.
+- **MLflow `--allowed-hosts=*`.** A MLflow 3.x FastAPI-alapú szervere
+  DNS-rebinding védelmet kapcsol a Host header-re. Egy helyi dev
+  compose-ban mind a konténer-service név (`mlflow`), mind a böngészős
+  `localhost:5001` kell, ezért wildcard-ot adtam meg (production
+  deployhoz szűkíteni kell).
+- **Airflow nincs megvalósítva.** Az AGENTS.md ezt opcionális +5%-ként
+  jelölte, az időkeret miatt kihagyva.
+
+## MI-használat
+
+A projekt egy részét Claude Code (Anthropic) ágens segítségével
+készítettem. Az ágens főként **boilerplate**, konfigurációs és rutin
+feladatokat csinált: típusjelölések, pydantic sémák, Docker és
+`docker-compose` fájlok, a tesztek vázának felírása, Evidently 0.7+ API
+használata, CI-konfig, kisebb hibajavítások. Az ágens egy explicit
+utasításfájl (`AGENTS.md`) szerint dolgozott: kis lépésekben,
+commit-javaslatokkal, és **minden `git add`, `git commit`, `git push`
+az én kezemben volt** — a kódot committálás előtt átnéztem.
+
+A projekt lényegi részeit — a **modelltanítás** (sklearn Pipeline,
+TF-IDF + LogReg választás, metrikák, champion/challenger logika), az
+**adat-előfeldolgozás** (WELFake tisztítási döntések: címke-ellenőrzés,
+title+text fűzés, duplikátum/üres kezelés), az **MLflow** és **FastAPI**
+szerviz tervezése és integrációja — én adtam meg és irányítottam, mert
+ezekkel korábban már foglalkoztam.
+
+A `git log` és a PR-ek tükrözik a munkafolyamatot: minden feature külön
+branchen, Conventional Commits, védett `main` branch, PR + merge commit.
+
+## Screenshotok
+
+A `docs/screenshots/` mappában találhatóak. A képek a futó
+`docker compose up` állapotában készültek. Lásd a
+[`docs/screenshots/README.md`](docs/screenshots/README.md) fájlt
+a kép-listával.
